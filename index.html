@@ -137,8 +137,16 @@
           );
         }
 
+        const PUBLIC_BASE_URL = "https://moys0018.github.io/bluesky-english/";
+
+        function formatDeckNumber(num) {
+          return `#${String(num).padStart(3, "0")}`;
+        }
+
         function getDeckShareUrl(deckId) {
-          const url = new URL("deck.html", window.location.href);
+          const isLocalFile = window.location.protocol === "file:";
+          const baseHref = isLocalFile ? PUBLIC_BASE_URL : window.location.href;
+          const url = new URL("deck.html", baseHref);
           url.search = `?id=${encodeURIComponent(deckId)}`;
           return url.href;
         }
@@ -159,7 +167,9 @@
               document.execCommand("copy");
               document.body.removeChild(tempInput);
             }
-            showToast(`#${deck.number} ${deck.title} 카톡 공유 링크를 복사했습니다.`);
+            showToast(
+              `${formatDeckNumber(deck.number)} ${deck.title} 카톡 공유 링크를 복사했습니다.`
+            );
           } catch (err) {
             window.prompt("아래 링크를 복사해서 카카오톡에 붙여넣으세요:", shareUrl);
           }
@@ -238,8 +248,18 @@
           deckGridEl.innerHTML = filtered
             .map((deck) => {
               const cardCount = Array.isArray(deck.cards) ? deck.cards.length : 0;
-              const firstPreview =
-                cardCount > 0 ? `${deck.cards[0].ko} / ${deck.cards[0].en}` : "";
+              const uniquePatterns = [];
+              (deck.cards || []).forEach((c) => {
+                if (c.pattern && !uniquePatterns.includes(c.pattern)) {
+                  uniquePatterns.push(c.pattern);
+                }
+              });
+              const previewLine =
+                uniquePatterns.length > 0
+                  ? uniquePatterns.join(" · ")
+                  : cardCount > 0
+                  ? `${deck.cards[0].ko} / ${deck.cards[0].en}`
+                  : "";
               const progress = getSavedProgressSummary(deck);
               const progressText = progress
                 ? ` · 완료 ${progress.knownCount}`
@@ -252,8 +272,8 @@
                   )}">
                     <div class="deck-card-top">
                       <div class="deck-card-badges">
-                        <span class="badge badge-week">#${escapeHtml(
-                          deck.number
+                        <span class="badge badge-week">${escapeHtml(
+                          formatDeckNumber(deck.number)
                         )}</span>
                         <span class="badge badge-topic">${escapeHtml(
                           deck.topic
@@ -264,7 +284,7 @@
                       )}</span>
                     </div>
                     <h2 class="deck-card-title">${escapeHtml(deck.title)}</h2>
-                    <p class="deck-card-preview">${escapeHtml(firstPreview)}</p>
+                    <p class="deck-card-preview">${escapeHtml(previewLine)}</p>
                   </a>
 
                   <div class="deck-card-footer">
@@ -309,7 +329,13 @@
             (deck.cards || []).forEach((card, idx) => {
               const koMatch = (card.ko || "").toLowerCase().includes(lowerQ);
               const enMatch = (card.en || "").toLowerCase().includes(lowerQ);
-              if (koMatch || enMatch) {
+              const patternMatch = (card.pattern || "")
+                .toLowerCase()
+                .includes(lowerQ);
+              const situationMatch = (card.situation || "")
+                .toLowerCase()
+                .includes(lowerQ);
+              if (koMatch || enMatch || patternMatch || situationMatch) {
                 matches.push({ deck, card, idx });
               }
             });
@@ -342,10 +368,18 @@
                       <a class="search-result-link" href="${targetHref}">
                         <div class="search-result-meta">
                           <span class="search-result-deck">
-                            <span class="badge badge-week">#${escapeHtml(
-                              deck.number
+                            <span class="badge badge-week">${escapeHtml(
+                              formatDeckNumber(deck.number)
                             )}</span>
                             <span>${escapeHtml(deck.title)}</span>
+                            ${
+                              card.pattern
+                                ? `<span class="badge badge-topic">${highlightText(
+                                    card.pattern,
+                                    q
+                                  )}</span>`
+                                : ""
+                            }
                             <span>· ${idx + 1}번 카드</span>
                           </span>
                           <span class="search-result-go">이 카드로 이동 →</span>

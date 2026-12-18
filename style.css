@@ -1,45 +1,46 @@
 /* ==========================================================================
    Bluesky 영어 플래시카드 모음집 - 공통 스타일시트
-   - 눈부심이 적은 차분한 다크 고대비 테마
+   - 눈이 편하고 선명한 밝은 하늘/아이보리 고대비 테마
    - 60인치 16:9 TV / PC 가로 화면: 스크롤 없는 한 화면 구성
    - 스마트폰 세로 화면: 100dvh + 터치 친화적 다중 행 컨트롤
    ========================================================================== */
 
 :root {
-  --bg-base: #0d1219;
-  --bg-surface: #151d28;
-  --bg-elevated: #1c2736;
-  --bg-hover: #243245;
+  --bg-base: #f2f6fb;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eaf1f9;
+  --bg-hover: #e1ecf8;
 
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.32);
+  --border-subtle: #d4e0ee;
+  --border-strong: #b0c4db;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
 
-  --accent: #38bdf8;
-  --accent-soft: rgba(56, 189, 248, 0.14);
-  --accent-border: rgba(56, 189, 248, 0.42);
+  --accent: #0284c7;
+  --accent-text: #0369a1;
+  --accent-soft: #e0f2fe;
+  --accent-border: #7dd3fc;
 
-  --known: #34d399;
-  --known-soft: rgba(52, 211, 153, 0.14);
-  --known-border: rgba(52, 211, 153, 0.45);
+  --known: #047857;
+  --known-soft: #d1fae5;
+  --known-border: #6ee7b7;
 
-  --review: #fbbf24;
-  --review-soft: rgba(251, 191, 36, 0.14);
-  --review-border: rgba(251, 191, 36, 0.45);
+  --review: #b45309;
+  --review-soft: #fef3c7;
+  --review-border: #fcd34d;
 
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.12);
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
 
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 18px 44px rgba(0, 0, 0, 0.42);
-  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 12px 32px rgba(15, 23, 42, 0.08);
+  --shadow-sm: 0 3px 10px rgba(15, 23, 42, 0.06);
 
   --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR",
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -123,11 +124,11 @@ input:focus-visible {
 .btn-accent {
   background: var(--accent-soft);
   border-color: var(--accent-border);
-  color: #bae6fd;
+  color: var(--accent-text);
 }
 
 .btn-accent:hover:not(:disabled) {
-  background: rgba(56, 189, 248, 0.24);
+  background: #bae6fd;
   border-color: var(--accent);
 }
 
@@ -146,7 +147,7 @@ input:focus-visible {
 .btn-toggle.is-active {
   background: var(--accent-soft);
   border-color: var(--accent-border);
-  color: #bae6fd;
+  color: var(--accent-text);
 }
 
 .btn-ghost {
@@ -173,12 +174,12 @@ input:focus-visible {
 
 .badge-week {
   background: var(--accent-soft);
-  color: #7dd3fc;
+  color: var(--accent-text);
   border: 1px solid var(--accent-border);
 }
 
 .badge-topic {
-  background: rgba(148, 163, 184, 0.12);
+  background: #f1f5f9;
   color: var(--text-secondary);
   border: 1px solid var(--border-subtle);
 }
@@ -206,12 +207,12 @@ input:focus-visible {
   transform: translateX(-50%) translateY(20px);
   padding: 10px 18px;
   border-radius: var(--radius-pill);
-  background: #0b1929;
-  border: 1px solid var(--accent-border);
-  color: #e0f2fe;
+  background: #0f172a;
+  border: 1px solid #334155;
+  color: #f8fafc;
   font-size: 0.9rem;
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -437,12 +438,13 @@ input:focus-visible {
 
 .search-result-en {
   font-size: 0.96rem;
-  color: #bae6fd;
+  font-weight: 500;
+  color: var(--accent-text);
 }
 
 .search-highlight {
-  background: rgba(56, 189, 248, 0.28);
-  color: #ffffff;
+  background: #fde047;
+  color: #0f172a;
   border-radius: 3px;
   padding: 0 2px;
 }
@@ -491,7 +493,7 @@ input:focus-visible {
 .filter-pill.is-active {
   background: var(--accent-soft);
   border-color: var(--accent-border);
-  color: #bae6fd;
+  color: var(--accent-text);
 }
 
 /* 덱 카드 그리드 */
@@ -591,7 +593,7 @@ input:focus-visible {
   padding: 6px 10px;
   font-size: 0.8rem;
   border-radius: var(--radius-sm);
-  background: rgba(148, 163, 184, 0.1);
+  background: #f1f5f9;
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
 }
@@ -738,10 +740,10 @@ input:focus-visible {
   max-height: 100%;
   padding: clamp(20px, 3.5vh, 48px) clamp(24px, 5vw, 80px);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   background: radial-gradient(
       circle at top right,
-      rgba(56, 189, 248, 0.08),
+      rgba(14, 165, 233, 0.06),
       transparent 48%
     ),
     var(--bg-surface);
@@ -758,17 +760,17 @@ input:focus-visible {
 }
 
 .flashcard:hover {
-  border-color: var(--accent-border);
+  border-color: var(--accent);
 }
 
 .flashcard.is-flipped {
-  border-color: rgba(56, 189, 248, 0.55);
+  border-color: #38bdf8;
   background: radial-gradient(
       circle at bottom left,
-      rgba(56, 189, 248, 0.11),
+      rgba(14, 165, 233, 0.1),
       transparent 52%
     ),
-    #162130;
+    #f0f9ff;
 }
 
 .flashcard-top {
@@ -796,7 +798,7 @@ input:focus-visible {
 .card-lang-badge.is-en {
   background: var(--accent-soft);
   border-color: var(--accent-border);
-  color: #bae6fd;
+  color: var(--accent-text);
 }
 
 .card-text {
@@ -815,7 +817,110 @@ input:focus-visible {
 .card-text.is-en {
   max-width: 28ch;
   letter-spacing: -0.01em;
-  color: #f8fafc;
+  color: #0c4a6e;
+}
+
+/* 한국어 면 상황 힌트 */
+.card-situation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: clamp(14px, 2.4vh, 28px);
+  padding: clamp(7px, 1.1vh, 12px) clamp(14px, 2vw, 22px);
+  max-width: min(92%, 780px);
+  border-radius: var(--radius-pill);
+  background: #fef9c3;
+  border: 1px solid #fde047;
+  color: #713f12;
+  font-size: clamp(0.92rem, min(1.8vw, 2.5vh), 1.45rem);
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.card-situation[hidden] {
+  display: none;
+}
+
+/* 영어 면 패턴 설명 박스 */
+.card-pattern-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 0.8vh, 8px);
+  margin-top: clamp(14px, 2.4vh, 28px);
+  padding: clamp(10px, 1.5vh, 16px) clamp(16px, 2.5vw, 28px);
+  max-width: min(94%, 860px);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  border: 1.5px solid var(--accent-border);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08);
+}
+
+.card-pattern-box[hidden] {
+  display: none;
+}
+
+.card-pattern-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: clamp(0.88rem, min(1.7vw, 2.3vh), 1.35rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.card-pattern-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: clamp(0.88rem, min(1.6vw, 2.2vh), 1.3rem);
+  font-weight: 600;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+/* 영어 면 숙어·표현 설명 */
+.card-idioms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: clamp(4px, 0.7vh, 8px);
+  padding-top: clamp(6px, 1vh, 10px);
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.card-idioms[hidden] {
+  display: none;
+}
+
+.card-idiom-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  font-size: clamp(0.82rem, min(1.45vw, 2vh), 1.18rem);
+  line-height: 1.35;
+}
+
+.card-idiom-expr {
+  font-weight: 800;
+  color: #065f46;
+}
+
+.card-idiom-meaning {
+  font-weight: 600;
+  color: #334155;
 }
 
 .card-hint {
@@ -847,8 +952,9 @@ input:focus-visible {
   gap: clamp(6px, 0.8vw, 10px);
   padding: 6px 8px;
   border-radius: var(--radius-md);
-  background: rgba(21, 29, 40, 0.85);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -901,12 +1007,33 @@ input:focus-visible {
   }
 
   .card-text {
-    font-size: clamp(1.55rem, 6.8vw, 2.5rem);
+    font-size: clamp(1.45rem, 6.2vw, 2.3rem);
     max-width: 100%;
   }
 
+  .card-situation {
+    margin-top: 14px;
+    padding: 7px 14px;
+    border-radius: var(--radius-md);
+    font-size: 0.88rem;
+  }
+
+  .card-pattern-box {
+    margin-top: 14px;
+    padding: 10px 14px;
+    width: 100%;
+  }
+
+  .card-pattern-tag {
+    font-size: 0.9rem;
+  }
+
+  .card-pattern-note {
+    font-size: 0.86rem;
+  }
+
   .card-hint {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
 
   .controls-bar {

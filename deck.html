@@ -48,6 +48,16 @@
 
           <p class="card-text" id="cardText"></p>
 
+          <!-- 한국어 면: 상황 힌트 -->
+          <div class="card-situation" id="cardSituation" hidden></div>
+
+          <!-- 영어 면: 패턴 및 숙어 설명 -->
+          <div class="card-pattern-box" id="cardPatternBox" hidden>
+            <span class="card-pattern-tag" id="cardPatternTag"></span>
+            <p class="card-pattern-note" id="cardPatternNote"></p>
+            <div class="card-idioms" id="cardIdioms" hidden></div>
+          </div>
+
           <span class="card-hint" id="cardHint">
             클릭 또는 Space로 뒤집기 · ← / → 이동
           </span>
@@ -142,6 +152,11 @@
         const cardLangBadgeEl = document.getElementById("cardLangBadge");
         const cardStatusBadgeEl = document.getElementById("cardStatusBadge");
         const cardTextEl = document.getElementById("cardText");
+        const cardSituationEl = document.getElementById("cardSituation");
+        const cardPatternBoxEl = document.getElementById("cardPatternBox");
+        const cardPatternTagEl = document.getElementById("cardPatternTag");
+        const cardPatternNoteEl = document.getElementById("cardPatternNote");
+        const cardIdiomsEl = document.getElementById("cardIdioms");
         const cardHintEl = document.getElementById("cardHint");
 
         const prevBtn = document.getElementById("prevBtn");
@@ -222,8 +237,12 @@
           state.currentPos = requestedCardIdx;
         }
 
-        document.title = `#${deck.number} ${deck.title} - Bluesky 영어`;
-        deckNumberBadge.textContent = `#${deck.number}`;
+        function formatDeckNumber(num) {
+          return `#${String(num).padStart(3, "0")}`;
+        }
+
+        document.title = `${formatDeckNumber(deck.number)} ${deck.title} - Bluesky 영어`;
+        deckNumberBadge.textContent = formatDeckNumber(deck.number);
         deckTitleEl.textContent = deck.title;
 
         function getActiveIndices() {
@@ -312,6 +331,8 @@
             flashcardEl.classList.remove("is-flipped");
             cardLangBadgeEl.hidden = true;
             cardStatusBadgeEl.hidden = true;
+            cardSituationEl.hidden = true;
+            cardPatternBoxEl.hidden = true;
             cardHintEl.hidden = true;
             cardTextEl.className = "card-text";
             cardTextEl.innerHTML = `
@@ -373,6 +394,53 @@
 
           cardTextEl.textContent = side.text;
           cardTextEl.className = side.isEn ? "card-text is-en" : "card-text";
+
+          // 한국어 면: 상황 설명 표시 / 영어 면: 패턴 및 설명 표시
+          if (!side.isEn && card.situation) {
+            cardSituationEl.textContent = `💬 상황 · ${card.situation}`;
+            cardSituationEl.hidden = false;
+          } else {
+            cardSituationEl.hidden = true;
+          }
+
+          if (
+            side.isEn &&
+            (card.pattern ||
+              card.patternNote ||
+              (Array.isArray(card.idioms) && card.idioms.length > 0))
+          ) {
+            cardPatternTagEl.textContent = card.pattern
+              ? `패턴 · ${card.pattern}`
+              : "핵심 패턴";
+            cardPatternTagEl.hidden = !card.pattern;
+            cardPatternNoteEl.textContent = card.patternNote || "";
+            cardPatternNoteEl.hidden = !card.patternNote;
+
+            if (Array.isArray(card.idioms) && card.idioms.length > 0) {
+              cardIdiomsEl.innerHTML = "";
+              card.idioms.forEach((item) => {
+                const chip = document.createElement("span");
+                chip.className = "card-idiom-chip";
+                const exprEl = document.createElement("span");
+                exprEl.className = "card-idiom-expr";
+                exprEl.textContent = `📌 ${item.expr}`;
+                const meanEl = document.createElement("span");
+                meanEl.className = "card-idiom-meaning";
+                meanEl.textContent = item.meaning;
+                chip.appendChild(exprEl);
+                chip.appendChild(meanEl);
+                cardIdiomsEl.appendChild(chip);
+              });
+              cardIdiomsEl.hidden = false;
+            } else {
+              cardIdiomsEl.innerHTML = "";
+              cardIdiomsEl.hidden = true;
+            }
+
+            cardPatternBoxEl.hidden = false;
+          } else {
+            cardPatternBoxEl.hidden = true;
+          }
 
           cardHintEl.hidden = false;
           cardHintEl.textContent = state.isFlipped
