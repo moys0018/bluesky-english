@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Bluesky 플래시카드 학습</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="deck-body">
+    <div class="deck-app">
+      <!-- 상단 바 -->
+      <header class="deck-header">
+        <div class="deck-header-left">
+          <a href="index.html" class="btn" id="backBtn">← 모음집으로</a>
+          <div class="deck-heading">
+            <span class="badge badge-week" id="deckNumberBadge">#1</span>
+            <h1 class="deck-title-text" id="deckTitle">불러오는 중...</h1>
+          </div>
+        </div>
+
+        <div class="deck-header-right">
+          <div class="status-summary" id="statusSummary"></div>
+          <div class="progress-counter" id="progressCounter">0 / 0</div>
+        </div>
+      </header>
+
+      <!-- 진행률 바 -->
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <!-- 중앙 플래시카드 스테이지 -->
+      <main class="card-stage">
+        <section
+          class="flashcard"
+          id="flashcard"
+          role="button"
+          tabindex="0"
+          aria-label="플래시카드 (클릭하거나 Space 키로 뒤집기)"
+        >
+          <div class="flashcard-top">
+            <span class="card-lang-badge" id="cardLangBadge">한국어</span>
+            <span class="badge" id="cardStatusBadge" hidden></span>
+          </div>
+
+          <p class="card-text" id="cardText"></p>
+
+          <span class="card-hint" id="cardHint">
+            클릭 또는 Space로 뒤집기 · ← / → 이동
+          </span>
+        </section>
+      </main>
+
+      <!-- 하단 컨트롤 바 (PC/TV: 한 줄 중앙 정렬, 모바일: 다중 행 터치 배치) -->
+      <footer class="controls-bar" aria-label="플래시카드 조작 도구">
+        <div class="control-group control-group-nav">
+          <button type="button" class="btn" id="prevBtn" title="이전 카드 (←)">
+            ← 이전
+          </button>
+          <button
+            type="button"
+            class="btn btn-accent"
+            id="flipBtn"
+            title="카드 뒤집기 (Space)"
+          >
+            뒤집기
+          </button>
+          <button type="button" class="btn" id="nextBtn" title="다음 카드 (→)">
+            다음 →
+          </button>
+        </div>
+
+        <span class="control-divider" aria-hidden="true"></span>
+
+        <div class="control-group control-group-mark">
+          <button type="button" class="btn btn-known" id="knownBtn">
+            ✓ 알고 있음
+          </button>
+          <button type="button" class="btn btn-review" id="reviewBtn">
+            ↻ 다시 보기
+          </button>
+          <button type="button" class="btn btn-toggle" id="filterReviewBtn">
+            다시 보기만 (0)
+          </button>
+        </div>
+
+        <span class="control-divider" aria-hidden="true"></span>
+
+        <div class="control-group control-group-speech">
+          <button type="button" class="btn" id="speakBtn" title="현재 화면 문장 음성 읽기">
+            🔊 읽기
+          </button>
+          <button type="button" class="btn" id="speedBtn" title="음성 속도 전환">
+            1.0배속
+          </button>
+        </div>
+
+        <span class="control-divider" aria-hidden="true"></span>
+
+        <div class="control-group control-group-mode">
+          <button type="button" class="btn" id="directionBtn" title="앞면 언어 전환">
+            한 → 영
+          </button>
+          <button type="button" class="btn btn-toggle" id="shuffleBtn" title="카드 순서 섞기">
+            셔플
+          </button>
+          <button type="button" class="btn" id="resetBtn" title="진행 상태 및 순서 초기화">
+            초기화
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="data/decks.js"></script>
+    <script>
+      (function () {
+        const decks = Array.isArray(window.BLUESKY_DECKS)
+          ? window.BLUESKY_DECKS
+          : [];
+
+        const params = new URLSearchParams(window.location.search);
+        const requestedId = params.get("id");
+        const requestedCardIdx = parseInt(params.get("card"), 10);
+
+        const deck =
+          decks.find((d) => d.id === requestedId) ||
+          (!requestedId && decks.length > 0 ? decks[0] : null);
+
+        // DOM 요소
+        const deckNumberBadge = document.getElementById("deckNumberBadge");
+        const deckTitleEl = document.getElementById("deckTitle");
+        const statusSummaryEl = document.getElementById("statusSummary");
+        const progressCounterEl = document.getElementById("progressCounter");
+        const progressFillEl = document.getElementById("progressFill");
+        const flashcardEl = document.getElementById("flashcard");
+        const cardLangBadgeEl = document.getElementById("cardLangBadge");
+        const cardStatusBadgeEl = document.getElementById("cardStatusBadge");
+        const cardTextEl = document.getElementById("cardText");
+        const cardHintEl = document.getElementById("cardHint");
+
+        const prevBtn = document.getElementById("prevBtn");
+        const flipBtn = document.getElementById("flipBtn");
+        const nextBtn = document.getElementById("nextBtn");
+        const knownBtn = document.getElementById("knownBtn");
+        const reviewBtn = document.getElementById("reviewBtn");
+        const filterReviewBtn = document.getElementById("filterReviewBtn");
+        const speakBtn = document.getElementById("speakBtn");
+        const speedBtn = document.getElementById("speedBtn");
+        const directionBtn = document.getElementById("directionBtn");
+        const shuffleBtn = document.getElementById("shuffleBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        const toastEl = document.getElementById("toast");
+
+        let toastTimer = null;
+        function showToast(message) {
+          toastEl.textContent = message;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toastEl.classList.remove("show");
+          }, 1800);
+        }
+
+        // 존재하지 않는 덱 처리
+        if (!deck) {
+          document.title = "덱을 찾을 수 없음 - Bluesky 영어";
+          deckNumberBadge.textContent = "!";
+          deckTitleEl.textContent = "존재하지 않는 덱입니다";
+          cardLangBadgeEl.hidden = true;
+          cardHintEl.hidden = true;
+          cardTextEl.innerHTML =
+            '요청하신 덱을 찾을 수 없습니다.<br/><a href="index.html" class="btn btn-accent" style="margin-top:20px;">모음집으로 돌아가기</a>';
+          document.querySelector(".controls-bar").style.display = "none";
+          return;
+        }
+
+        const storageKey = `bluesky_progress_v1_${deck.id}`;
+
+        function loadProgress() {
+          try {
+            const raw = localStorage.getItem(storageKey);
+            const parsed = raw ? JSON.parse(raw) : {};
+            return parsed && typeof parsed === "object" ? parsed : {};
+          } catch {
+            return {};
+          }
+        }
+
+        function saveProgress(progressObj) {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(progressObj));
+          } catch {
+            // 저장소 접근 불가 환경에서는 무시
+          }
+        }
+
+        const originalIndices = deck.cards.map((_, i) => i);
+
+        const state = {
+          order: [...originalIndices], // 원본 카드 인덱스 배열
+          currentPos: 0, // 현재 필터링된 목록 내 위치
+          isFlipped: false,
+          direction: "ko-en", // 'ko-en' | 'en-ko'
+          isShuffled: false,
+          reviewOnly: false,
+          speechRate: 1.0, // 1.0 | 0.8
+          progress: loadProgress() // { [origIdx]: 'known' | 'review' }
+        };
+
+        // 검색 결과에서 특정 카드로 바로 들어온 경우 해당 카드로 이동
+        if (
+          !Number.isNaN(requestedCardIdx) &&
+          requestedCardIdx >= 0 &&
+          requestedCardIdx < deck.cards.length
+        ) {
+          state.currentPos = requestedCardIdx;
+        }
+
+        document.title = `#${deck.number} ${deck.title} - Bluesky 영어`;
+        deckNumberBadge.textContent = `#${deck.number}`;
+        deckTitleEl.textContent = deck.title;
+
+        function getActiveIndices() {
+          if (!state.reviewOnly) return state.order;
+          return state.order.filter((origIdx) => state.progress[origIdx] === "review");
+        }
+
+        function stopSpeech() {
+          if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+          }
+        }
+
+        function getCurrentSideInfo(card) {
+          const showKorean =
+            (state.direction === "ko-en" && !state.isFlipped) ||
+            (state.direction === "en-ko" && state.isFlipped);
+
+          return showKorean
+            ? { lang: "ko-KR", label: "한국어", text: card.ko, isEn: false }
+            : { lang: "en-US", label: "ENGLISH", text: card.en, isEn: true };
+        }
+
+        function speakCurrentCard() {
+          if (!("speechSynthesis" in window)) {
+            showToast("이 브라우저는 음성 읽기를 지원하지 않습니다.");
+            return;
+          }
+
+          const active = getActiveIndices();
+          if (active.length === 0) return;
+
+          const card = deck.cards[active[state.currentPos]];
+          const side = getCurrentSideInfo(card);
+
+          stopSpeech();
+
+          const utterance = new SpeechSynthesisUtterance(side.text);
+          utterance.lang = side.lang;
+          utterance.rate = state.speechRate;
+
+          // 해당 언어 음성이 있으면 우선 선택
+          const voices = window.speechSynthesis.getVoices();
+          if (voices && voices.length > 0) {
+            const exact = voices.find((v) => v.lang === side.lang);
+            const prefix = voices.find((v) =>
+              v.lang.toLowerCase().startsWith(side.lang.slice(0, 2).toLowerCase())
+            );
+            if (exact || prefix) {
+              utterance.voice = exact || prefix;
+            }
+          }
+
+          window.speechSynthesis.speak(utterance);
+        }
+
+        function render() {
+          const active = getActiveIndices();
+          const total = active.length;
+
+          const knownCount = originalIndices.filter(
+            (i) => state.progress[i] === "known"
+          ).length;
+          const reviewCount = originalIndices.filter(
+            (i) => state.progress[i] === "review"
+          ).length;
+
+          statusSummaryEl.innerHTML = `
+            <span class="status-dot-known">✓ ${knownCount}</span>
+            <span class="status-dot-review">↻ ${reviewCount}</span>
+          `;
+
+          filterReviewBtn.textContent = state.reviewOnly
+            ? `전체 보기 (${deck.cards.length})`
+            : `다시 보기만 (${reviewCount})`;
+          filterReviewBtn.classList.toggle("is-active", state.reviewOnly);
+
+          directionBtn.textContent =
+            state.direction === "ko-en" ? "한 → 영" : "영 → 한";
+          shuffleBtn.classList.toggle("is-active", state.isShuffled);
+          speedBtn.textContent = `${state.speechRate.toFixed(1)}배속`;
+
+          if (total === 0) {
+            progressCounterEl.textContent = "0 / 0";
+            progressFillEl.style.width = "0%";
+            flashcardEl.classList.remove("is-flipped");
+            cardLangBadgeEl.hidden = true;
+            cardStatusBadgeEl.hidden = true;
+            cardHintEl.hidden = true;
+            cardTextEl.className = "card-text";
+            cardTextEl.innerHTML = `
+              <div class="card-empty-filter">
+                <span>'다시 보기'로 표시한 카드가 없습니다.</span>
+                <button type="button" class="btn btn-accent" id="showAllInlineBtn">
+                  전체 카드로 돌아가기
+                </button>
+              </div>
+            `;
+
+            const inlineBtn = document.getElementById("showAllInlineBtn");
+            if (inlineBtn) {
+              inlineBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                state.reviewOnly = false;
+                state.currentPos = 0;
+                state.isFlipped = false;
+                render();
+              });
+            }
+
+            [prevBtn, flipBtn, nextBtn, knownBtn, reviewBtn, speakBtn].forEach(
+              (btn) => (btn.disabled = true)
+            );
+            knownBtn.classList.remove("is-active");
+            reviewBtn.classList.remove("is-active");
+            return;
+          }
+
+          if (state.currentPos >= total) state.currentPos = total - 1;
+          if (state.currentPos < 0) state.currentPos = 0;
+
+          const origIdx = active[state.currentPos];
+          const card = deck.cards[origIdx];
+          const side = getCurrentSideInfo(card);
+          const status = state.progress[origIdx] || null;
+
+          progressCounterEl.textContent = `${state.currentPos + 1} / ${total}`;
+          progressFillEl.style.width = `${((state.currentPos + 1) / total) * 100}%`;
+
+          flashcardEl.classList.toggle("is-flipped", state.isFlipped);
+
+          cardLangBadgeEl.hidden = false;
+          cardLangBadgeEl.textContent = side.label;
+          cardLangBadgeEl.classList.toggle("is-en", side.isEn);
+
+          if (status === "known") {
+            cardStatusBadgeEl.hidden = false;
+            cardStatusBadgeEl.className = "badge badge-known";
+            cardStatusBadgeEl.textContent = "✓ 알고 있음";
+          } else if (status === "review") {
+            cardStatusBadgeEl.hidden = false;
+            cardStatusBadgeEl.className = "badge badge-review";
+            cardStatusBadgeEl.textContent = "↻ 다시 보기";
+          } else {
+            cardStatusBadgeEl.hidden = true;
+          }
+
+          cardTextEl.textContent = side.text;
+          cardTextEl.className = side.isEn ? "card-text is-en" : "card-text";
+
+          cardHintEl.hidden = false;
+          cardHintEl.textContent = state.isFlipped
+            ? "앞면 보기: 클릭 또는 Space · ← / → 이동"
+            : "정답 확인: 클릭 또는 Space · ← / → 이동";
+
+          [prevBtn, flipBtn, nextBtn, knownBtn, reviewBtn, speakBtn].forEach(
+            (btn) => (btn.disabled = false)
+          );
+          prevBtn.disabled = total <= 1;
+          nextBtn.disabled = total <= 1;
+
+          knownBtn.classList.toggle("is-active", status === "known");
+          reviewBtn.classList.toggle("is-active", status === "review");
+        }
+
+        function flipCard() {
+          if (getActiveIndices().length === 0) return;
+          stopSpeech();
+          state.isFlipped = !state.isFlipped;
+          render();
+        }
+
+        function moveCard(delta) {
+          const active = getActiveIndices();
+          if (active.length <= 1) return;
+          stopSpeech();
+          state.currentPos = (state.currentPos + delta + active.length) % active.length;
+          state.isFlipped = false;
+          render();
+        }
+
+        function setCardStatus(targetStatus) {
+          const active = getActiveIndices();
+          if (active.length === 0) return;
+          const origIdx = active[state.currentPos];
+          if (state.progress[origIdx] === targetStatus) {
+            delete state.progress[origIdx];
+          } else {
+            state.progress[origIdx] = targetStatus;
+          }
+          saveProgress(state.progress);
+
+          // '다시 보기만' 필터 중 '다시 보기' 해제 시 자연스럽게 인덱스 보정
+          const updatedActive = getActiveIndices();
+          if (state.currentPos >= updatedActive.length) {
+            state.currentPos = Math.max(0, updatedActive.length - 1);
+          }
+          state.isFlipped = false;
+          render();
+        }
+
+        function shuffleOrder() {
+          const arr = [...originalIndices];
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+          return arr;
+        }
+
+        // 버튼 이벤트
+        flashcardEl.addEventListener("click", flipCard);
+        flipBtn.addEventListener("click", () => {
+          flipCard();
+          flipBtn.blur();
+        });
+        prevBtn.addEventListener("click", () => {
+          moveCard(-1);
+          prevBtn.blur();
+        });
+        nextBtn.addEventListener("click", () => {
+          moveCard(1);
+          nextBtn.blur();
+        });
+
+        knownBtn.addEventListener("click", () => {
+          setCardStatus("known");
+          knownBtn.blur();
+        });
+        reviewBtn.addEventListener("click", () => {
+          setCardStatus("review");
+          reviewBtn.blur();
+        });
+
+        filterReviewBtn.addEventListener("click", () => {
+          stopSpeech();
+          state.reviewOnly = !state.reviewOnly;
+          state.currentPos = 0;
+          state.isFlipped = false;
+          render();
+          filterReviewBtn.blur();
+        });
+
+        speakBtn.addEventListener("click", () => {
+          speakCurrentCard();
+          speakBtn.blur();
+        });
+
+        speedBtn.addEventListener("click", () => {
+          state.speechRate = state.speechRate === 1.0 ? 0.8 : 1.0;
+          render();
+          showToast(`음성 속도: ${state.speechRate.toFixed(1)}배속`);
+          speedBtn.blur();
+        });
+
+        directionBtn.addEventListener("click", () => {
+          stopSpeech();
+          state.direction = state.direction === "ko-en" ? "en-ko" : "ko-en";
+          state.isFlipped = false;
+          render();
+          showToast(
+            state.direction === "ko-en"
+              ? "방향 전환: 한국어 → 영어"
+              : "방향 전환: 영어 → 한국어"
+          );
+          directionBtn.blur();
+        });
+
+        shuffleBtn.addEventListener("click", () => {
+          stopSpeech();
+          state.isShuffled = !state.isShuffled;
+          state.order = state.isShuffled ? shuffleOrder() : [...originalIndices];
+          state.currentPos = 0;
+          state.isFlipped = false;
+          render();
+          showToast(
+            state.isShuffled ? "카드를 무작위로 섞었습니다." : "원래 순서로 되돌렸습니다."
+          );
+          shuffleBtn.blur();
+        });
+
+        resetBtn.addEventListener("click", () => {
+          stopSpeech();
+          state.order = [...originalIndices];
+          state.currentPos = 0;
+          state.isFlipped = false;
+          state.isShuffled = false;
+          state.reviewOnly = false;
+          state.progress = {};
+          saveProgress(state.progress);
+          render();
+          showToast("이 덱의 학습 기록과 순서를 초기화했습니다.");
+          resetBtn.blur();
+        });
+
+        // 키보드 단축키: Space(뒤집기), ←(이전), →(다음)
+        window.addEventListener("keydown", (e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          const tag = (e.target && e.target.tagName) || "";
+          if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+          if (e.code === "Space" || e.key === " ") {
+            e.preventDefault();
+            flipCard();
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            moveCard(-1);
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            moveCard(1);
+          }
+        });
+
+        // 모바일 터치 스와이프 (좌/우 넘기기)
+        let touchStartX = 0;
+        let touchStartY = 0;
+        flashcardEl.addEventListener(
+          "touchstart",
+          (e) => {
+            if (e.touches.length !== 1) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          },
+          { passive: true }
+        );
+
+        flashcardEl.addEventListener(
+          "touchend",
+          (e) => {
+            if (e.changedTouches.length !== 1) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              if (dx < 0) moveCard(1);
+              else moveCard(-1);
+            }
+          },
+          { passive: true }
+        );
+
+        // 페이지 이탈 시 음성 정지
+        window.addEventListener("beforeunload", stopSpeech);
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

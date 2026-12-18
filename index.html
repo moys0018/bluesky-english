@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Bluesky 영어 플래시카드 모음집</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="portal-body">
+    <main class="portal-container">
+      <!-- 상단 헤더 -->
+      <header class="portal-header">
+        <div class="portal-brand">
+          <span class="portal-kicker">Bluesky English Study</span>
+          <h1 class="portal-title">Bluesky 영어 플래시카드 모음집</h1>
+          <p class="portal-subtitle">
+            매주 함께 익힌 영어 표현을 TV와 스마트폰에서 간편하게 복습하세요.
+          </p>
+        </div>
+        <div class="portal-stats" id="portalStats" aria-label="전체 학습 현황"></div>
+      </header>
+
+      <!-- 전체 덱 통합 검색창 -->
+      <section class="search-section" aria-label="전체 문장 검색">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="모든 덱에서 한글 또는 영어 단어 검색 (예: 지하철, Americano, weekend)"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="searchClearBtn"
+            class="search-clear"
+            aria-label="검색어 지우기"
+            hidden
+          >
+            ✕
+          </button>
+        </div>
+        <div id="searchResults" class="search-results" hidden></div>
+      </section>
+
+      <!-- 정렬 및 주제별 필터 -->
+      <section class="toolbar" aria-label="정렬 및 주제 필터">
+        <div class="sort-group" role="group" aria-label="정렬 기준">
+          <button
+            type="button"
+            class="filter-pill is-active"
+            data-sort="asc"
+            id="sortAscBtn"
+          >
+            배운 순서대로 (#1→최신)
+          </button>
+          <button
+            type="button"
+            class="filter-pill"
+            data-sort="desc"
+            id="sortDescBtn"
+          >
+            최신순 (최신→#1)
+          </button>
+        </div>
+
+        <div
+          class="topic-group"
+          id="topicFilterGroup"
+          role="group"
+          aria-label="주제별 필터"
+        ></div>
+      </section>
+
+      <!-- 덱 카드 목록 -->
+      <section class="deck-grid" id="deckGrid" aria-label="플래시카드 덱 목록"></section>
+    </main>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="data/decks.js"></script>
+    <script>
+      (function () {
+        const decks = Array.isArray(window.BLUESKY_DECKS)
+          ? window.BLUESKY_DECKS
+          : [];
+
+        const state = {
+          sort: "asc", // 'asc' (#1->최신) | 'desc' (최신->#1)
+          topic: "ALL",
+          query: ""
+        };
+
+        const portalStatsEl = document.getElementById("portalStats");
+        const searchInputEl = document.getElementById("searchInput");
+        const searchClearBtn = document.getElementById("searchClearBtn");
+        const searchResultsEl = document.getElementById("searchResults");
+        const sortAscBtn = document.getElementById("sortAscBtn");
+        const sortDescBtn = document.getElementById("sortDescBtn");
+        const topicFilterGroupEl = document.getElementById("topicFilterGroup");
+        const deckGridEl = document.getElementById("deckGrid");
+        const toastEl = document.getElementById("toast");
+
+        let toastTimer = null;
+
+        function showToast(message) {
+          toastEl.textContent = message;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toastEl.classList.remove("show");
+          }, 2200);
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function highlightText(text, query) {
+          const safeText = escapeHtml(text);
+          if (!query) return safeText;
+          const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const regex = new RegExp(`(${escapedQuery})`, "gi");
+          return safeText.replace(
+            regex,
+            '<mark class="search-highlight">$1</mark>'
+          );
+        }
+
+        function getDeckShareUrl(deckId) {
+          const url = new URL("deck.html", window.location.href);
+          url.search = `?id=${encodeURIComponent(deckId)}`;
+          return url.href;
+        }
+
+        async function copyDeckLink(deck) {
+          const shareUrl = getDeckShareUrl(deck.id);
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(shareUrl);
+            } else {
+              const tempInput = document.createElement("textarea");
+              tempInput.value = shareUrl;
+              tempInput.setAttribute("readonly", "");
+              tempInput.style.position = "fixed";
+              tempInput.style.opacity = "0";
+              document.body.appendChild(tempInput);
+              tempInput.select();
+              document.execCommand("copy");
+              document.body.removeChild(tempInput);
+            }
+            showToast(`#${deck.number} ${deck.title} 카톡 공유 링크를 복사했습니다.`);
+          } catch (err) {
+            window.prompt("아래 링크를 복사해서 카카오톡에 붙여넣으세요:", shareUrl);
+          }
+        }
+
+        function renderStats() {
+          const totalDecks = decks.length;
+          const totalCards = decks.reduce(
+            (sum, d) => sum + (Array.isArray(d.cards) ? d.cards.length : 0),
+            0
+          );
+          portalStatsEl.innerHTML = `
+            <span class="stat-chip">총 <strong>${totalDecks}</strong>개 덱</span>
+            <span class="stat-chip">누적 <strong>${totalCards}</strong>문장</span>
+          `;
+        }
+
+        function renderTopicFilters() {
+          const topics = [];
+          decks.forEach((deck) => {
+            if (deck.topic && !topics.includes(deck.topic)) {
+              topics.push(deck.topic);
+            }
+          });
+
+          const buttonsHtml = [
+            `<button type="button" class="filter-pill ${
+              state.topic === "ALL" ? "is-active" : ""
+            }" data-topic="ALL">전체 주제</button>`,
+            ...topics.map(
+              (topic) =>
+                `<button type="button" class="filter-pill ${
+                  state.topic === topic ? "is-active" : ""
+                }" data-topic="${escapeHtml(topic)}">${escapeHtml(topic)}</button>`
+            )
+          ].join("");
+
+          topicFilterGroupEl.innerHTML = buttonsHtml;
+        }
+
+        function getSavedProgressSummary(deck) {
+          try {
+            const raw = localStorage.getItem(`bluesky_progress_v1_${deck.id}`);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== "object") return null;
+            const knownCount = Object.values(parsed).filter(
+              (v) => v === "known"
+            ).length;
+            const reviewCount = Object.values(parsed).filter(
+              (v) => v === "review"
+            ).length;
+            if (knownCount === 0 && reviewCount === 0) return null;
+            return { knownCount, reviewCount };
+          } catch {
+            return null;
+          }
+        }
+
+        function renderDecks() {
+          const filtered = decks
+            .filter((deck) => state.topic === "ALL" || deck.topic === state.topic)
+            .sort((a, b) =>
+              state.sort === "asc" ? a.number - b.number : b.number - a.number
+            );
+
+          if (filtered.length === 0) {
+            deckGridEl.innerHTML = `
+              <div class="empty-state">
+                선택한 주제에 해당하는 덱이 아직 없습니다.
+              </div>
+            `;
+            return;
+          }
+
+          deckGridEl.innerHTML = filtered
+            .map((deck) => {
+              const cardCount = Array.isArray(deck.cards) ? deck.cards.length : 0;
+              const firstPreview =
+                cardCount > 0 ? `${deck.cards[0].ko} / ${deck.cards[0].en}` : "";
+              const progress = getSavedProgressSummary(deck);
+              const progressText = progress
+                ? ` · 완료 ${progress.knownCount}`
+                : "";
+
+              return `
+                <article class="deck-card">
+                  <a class="deck-card-main" href="deck.html?id=${encodeURIComponent(
+                    deck.id
+                  )}">
+                    <div class="deck-card-top">
+                      <div class="deck-card-badges">
+                        <span class="badge badge-week">#${escapeHtml(
+                          deck.number
+                        )}</span>
+                        <span class="badge badge-topic">${escapeHtml(
+                          deck.topic
+                        )}</span>
+                      </div>
+                      <span class="deck-card-date">${escapeHtml(
+                        deck.date || ""
+                      )}</span>
+                    </div>
+                    <h2 class="deck-card-title">${escapeHtml(deck.title)}</h2>
+                    <p class="deck-card-preview">${escapeHtml(firstPreview)}</p>
+                  </a>
+
+                  <div class="deck-card-footer">
+                    <span class="deck-card-count">${cardCount}문장${progressText}</span>
+                    <div class="deck-card-actions">
+                      <button
+                        type="button"
+                        class="btn btn-copy-link"
+                        data-copy-deck="${escapeHtml(deck.id)}"
+                        title="카카오톡 공유용 링크 복사"
+                      >
+                        🔗 링크 복사
+                      </button>
+                      <a
+                        class="btn btn-accent btn-study"
+                        href="deck.html?id=${encodeURIComponent(deck.id)}"
+                      >
+                        학습하기
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              `;
+            })
+            .join("");
+        }
+
+        function renderSearchResults() {
+          const q = state.query.trim();
+          searchClearBtn.hidden = q.length === 0;
+
+          if (!q) {
+            searchResultsEl.hidden = true;
+            searchResultsEl.innerHTML = "";
+            return;
+          }
+
+          const lowerQ = q.toLowerCase();
+          const matches = [];
+
+          decks.forEach((deck) => {
+            (deck.cards || []).forEach((card, idx) => {
+              const koMatch = (card.ko || "").toLowerCase().includes(lowerQ);
+              const enMatch = (card.en || "").toLowerCase().includes(lowerQ);
+              if (koMatch || enMatch) {
+                matches.push({ deck, card, idx });
+              }
+            });
+          });
+
+          searchResultsEl.hidden = false;
+
+          if (matches.length === 0) {
+            searchResultsEl.innerHTML = `
+              <div class="search-empty">
+                "<strong>${escapeHtml(q)}</strong>"에 해당하는 문장을 찾지 못했습니다.
+              </div>
+            `;
+            return;
+          }
+
+          searchResultsEl.innerHTML = `
+            <div class="search-results-header">
+              <span>전체 덱 검색 결과 <strong>${matches.length}</strong>건</span>
+              <span>클릭하면 해당 카드로 바로 이동합니다</span>
+            </div>
+            <ul class="search-result-list">
+              ${matches
+                .map(({ deck, card, idx }) => {
+                  const targetHref = `deck.html?id=${encodeURIComponent(
+                    deck.id
+                  )}&card=${idx}`;
+                  return `
+                    <li class="search-result-item">
+                      <a class="search-result-link" href="${targetHref}">
+                        <div class="search-result-meta">
+                          <span class="search-result-deck">
+                            <span class="badge badge-week">#${escapeHtml(
+                              deck.number
+                            )}</span>
+                            <span>${escapeHtml(deck.title)}</span>
+                            <span>· ${idx + 1}번 카드</span>
+                          </span>
+                          <span class="search-result-go">이 카드로 이동 →</span>
+                        </div>
+                        <div class="search-result-ko">${highlightText(
+                          card.ko,
+                          q
+                        )}</div>
+                        <div class="search-result-en">${highlightText(
+                          card.en,
+                          q
+                        )}</div>
+                      </a>
+                    </li>
+                  `;
+                })
+                .join("")}
+            </ul>
+          `;
+        }
+
+        // 이벤트 바인딩
+        sortAscBtn.addEventListener("click", () => {
+          state.sort = "asc";
+          sortAscBtn.classList.add("is-active");
+          sortDescBtn.classList.remove("is-active");
+          renderDecks();
+        });
+
+        sortDescBtn.addEventListener("click", () => {
+          state.sort = "desc";
+          sortDescBtn.classList.add("is-active");
+          sortAscBtn.classList.remove("is-active");
+          renderDecks();
+        });
+
+        topicFilterGroupEl.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-topic]");
+          if (!btn) return;
+          state.topic = btn.dataset.topic;
+          renderTopicFilters();
+          renderDecks();
+        });
+
+        deckGridEl.addEventListener("click", (e) => {
+          const copyBtn = e.target.closest("[data-copy-deck]");
+          if (!copyBtn) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const deck = decks.find((d) => d.id === copyBtn.dataset.copyDeck);
+          if (deck) {
+            copyDeckLink(deck);
+          }
+        });
+
+        searchInputEl.addEventListener("input", (e) => {
+          state.query = e.target.value;
+          renderSearchResults();
+        });
+
+        searchClearBtn.addEventListener("click", () => {
+          state.query = "";
+          searchInputEl.value = "";
+          renderSearchResults();
+          searchInputEl.focus();
+        });
+
+        // 초기 렌더링
+        renderStats();
+        renderTopicFilters();
+        renderDecks();
+      })();
+    </script>
+  </body>
+</html>
