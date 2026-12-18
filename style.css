@@ -969,6 +969,10 @@ input:focus-visible {
   gap: 6px;
 }
 
+.control-group-tools-wrap {
+  display: contents;
+}
+
 .control-divider {
   width: 1px;
   height: 22px;
@@ -989,21 +993,55 @@ input:focus-visible {
 
 @media (max-width: 820px), (orientation: portrait) and (max-width: 1024px) {
   .deck-app {
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-    gap: 10px;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
   }
 
   .deck-header {
-    gap: 8px;
+    gap: 6px;
+    min-height: 34px;
+  }
+
+  .deck-header .btn {
+    padding: 5px 9px;
+    font-size: 0.78rem;
+  }
+
+  .deck-title-text {
+    font-size: 0.92rem;
+  }
+
+  .progress-counter {
+    font-size: 0.86rem;
+  }
+
+  .progress-track {
+    height: 4px;
   }
 
   .status-summary {
     display: none;
   }
 
+  .card-stage {
+    flex: 1 1 auto;
+    min-height: 68%;
+  }
+
   .flashcard {
-    padding: 46px 20px 38px;
+    padding: 38px 16px 28px;
     border-radius: var(--radius-md);
+  }
+
+  .flashcard-top {
+    top: 10px;
+    left: 12px;
+    right: 12px;
+  }
+
+  .card-lang-badge {
+    padding: 3px 10px;
+    font-size: 0.76rem;
   }
 
   .card-text {
@@ -1012,35 +1050,41 @@ input:focus-visible {
   }
 
   .card-situation {
-    margin-top: 14px;
-    padding: 7px 14px;
+    margin-top: 12px;
+    padding: 6px 12px;
     border-radius: var(--radius-md);
-    font-size: 0.88rem;
+    font-size: 0.86rem;
   }
 
   .card-pattern-box {
-    margin-top: 14px;
-    padding: 10px 14px;
+    margin-top: 12px;
+    padding: 8px 12px;
     width: 100%;
   }
 
   .card-pattern-tag {
-    font-size: 0.9rem;
-  }
-
-  .card-pattern-note {
     font-size: 0.86rem;
   }
 
-  .card-hint {
+  .card-pattern-note {
+    font-size: 0.82rem;
+  }
+
+  .card-idiom-chip {
     font-size: 0.78rem;
+    padding: 3px 9px;
+  }
+
+  .card-hint {
+    bottom: 8px;
+    font-size: 0.74rem;
   }
 
   .controls-bar {
     flex-wrap: wrap;
     justify-content: stretch;
-    gap: 8px;
-    padding: 10px;
+    gap: 5px;
+    padding: 6px;
     overflow-x: visible;
   }
 
@@ -1051,7 +1095,7 @@ input:focus-visible {
   .control-group {
     width: 100%;
     display: grid;
-    gap: 8px;
+    gap: 5px;
   }
 
   .control-group-nav {
@@ -1059,30 +1103,41 @@ input:focus-visible {
   }
 
   .control-group-mark {
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1.15fr;
   }
 
-  .control-group-speech {
-    grid-template-columns: 1.3fr 1fr;
+  .control-group-tools-wrap {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
   }
 
+  .control-group-speech,
   .control-group-mode {
-    grid-template-columns: 1fr 1fr 1fr;
+    display: contents;
   }
 
   .controls-bar .btn {
     width: 100%;
-    min-height: 44px;
-    padding: 8px 6px;
-    font-size: 0.85rem;
+    min-height: 32px;
+    padding: 5px 3px;
+    font-size: 0.74rem;
+    letter-spacing: -0.02em;
+    gap: 3px;
+  }
+
+  .control-group-nav .btn {
+    min-height: 34px;
+    font-size: 0.8rem;
   }
 }
 
 /* 아주 작은 스마트폰 (세로 390px 이하) */
 @media (max-width: 390px) {
   .controls-bar .btn {
-    min-height: 40px;
-    font-size: 0.8rem;
-    padding: 6px 4px;
+    min-height: 30px;
+    font-size: 0.7rem;
+    padding: 4px 2px;
   }
 }
